@@ -100,7 +100,7 @@ export const DashboardPage = ({ onOpenAddModal }) => {
       link.href = url;
       link.setAttribute(
         'download',
-        `BEE_Contacts_${new Date().toISOString().split('T')[0]}.csv`
+        `contacts_export_${new Date().toISOString().split('T')[0]}.csv`
       );
       document.body.appendChild(link);
       link.click();
@@ -161,7 +161,7 @@ export const DashboardPage = ({ onOpenAddModal }) => {
         <div>
           <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-blue-100/70 border border-blue-200/80 text-blue-800 text-[11px] font-semibold mb-2">
             <Sparkles className="w-3 h-3 text-blue-600" />
-            <span>BEE ContactFlow Overview • CE-2</span>
+            <span>Real-time CRM Overview</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
             Welcome back, {user?.name}!

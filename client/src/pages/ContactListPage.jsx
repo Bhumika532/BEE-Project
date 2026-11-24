@@ -202,7 +202,7 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
       link.href = url;
       link.setAttribute(
         'download',
-        `BEE_Contacts_${new Date().toISOString().split('T')[0]}.csv`
+        `contacts_export_${new Date().toISOString().split('T')[0]}.csv`
       );
       document.body.appendChild(link);
       link.click();

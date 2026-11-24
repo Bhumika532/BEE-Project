@@ -8,10 +8,15 @@ import {
   toggleFavorite,
   claimLegacyContacts,
   checkDuplicateContact,
+  uploadContactAvatar,
+  removeContactAvatar,
+  exportContactsCsv,
+  importContactsCsv,
 } from '../controllers/contactController.js';
 import noteRoutes from './noteRoutes.js';
-import { validateContact } from '../middleware/validateContact.js';
+import { validateContact } from '../middleware/validators.js';
 import { protect } from '../middleware/authMiddleware.js';
+import { uploadAvatar, uploadCsv } from '../middleware/uploadMiddleware.js';
 
 const router = express.Router();
 
@@ -20,6 +25,10 @@ router.use(protect);
 
 // Pre-flight duplicate check endpoint (placed before /:id)
 router.get('/check-duplicate', checkDuplicateContact);
+
+// CE-2: CSV Export & Import endpoints (placed before /:id)
+router.get('/export/csv', exportContactsCsv);
+router.post('/import/csv', uploadCsv.single('file'), importContactsCsv);
 
 // Mount contact notes sub-resource router
 router.use('/:contactId/notes', noteRoutes);
@@ -42,5 +51,11 @@ router
 
 // Quick action route: Toggle favorite
 router.patch('/:id/favorite', toggleFavorite);
+
+// CE-2: Contact profile picture upload & delete routes
+router
+  .route('/:id/avatar')
+  .post(uploadAvatar.single('avatar'), uploadContactAvatar)
+  .delete(removeContactAvatar);
 
 export default router;

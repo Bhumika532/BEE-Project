@@ -20,12 +20,20 @@ import {
   MessageSquare,
   Check,
   X,
+  Camera,
+  MapPin,
+  Tag,
 } from 'lucide-react';
 import contactService from '../api/contactService';
 import ContactFormModal from '../components/ContactFormModal';
+import AvatarUploadModal from '../components/AvatarUploadModal';
 import ReminderModal from '../components/ReminderModal';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
+
+const API_SERVER = import.meta.env.VITE_API_BASE_URL
+  ? import.meta.env.VITE_API_BASE_URL.replace('/api', '')
+  : 'http://localhost:5000';
 
 const categoryColorMap = {
   Work: 'bg-blue-50 text-blue-700 border-blue-200/80 ring-1 ring-blue-500/10',
@@ -60,6 +68,7 @@ export const ContactDetailPage = () => {
   // Modals state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -324,10 +333,30 @@ export const ContactDetailPage = () => {
           {/* Top Bar with Avatar & Actions */}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-10 mb-6 gap-4">
             <div className="flex items-end space-x-4">
-              <div className="w-20 h-20 rounded-2xl bg-white p-1 shadow-md border border-slate-200/80 flex-shrink-0">
-                <div className="w-full h-full rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-2xl flex items-center justify-center shadow-xs">
-                  {initials}
-                </div>
+              <div className="relative group/avatar w-20 h-20 rounded-2xl bg-white p-1 shadow-md border border-slate-200/80 flex-shrink-0">
+                {contact.avatar ? (
+                  <img
+                    src={
+                      contact.avatar.startsWith('http')
+                        ? contact.avatar
+                        : `${API_SERVER}${contact.avatar}`
+                    }
+                    alt={fullName}
+                    className="w-full h-full rounded-xl object-cover shadow-xs"
+                  />
+                ) : (
+                  <div className="w-full h-full rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-2xl flex items-center justify-center shadow-xs">
+                    {initials}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsAvatarModalOpen(true)}
+                  className="absolute -bottom-1 -right-1 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-600 hover:text-blue-600 shadow-sm cursor-pointer transition hover:scale-105"
+                  title="Upload profile picture"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
               </div>
               <div className="pt-2 min-w-0">
                 <div className="flex items-center space-x-2">
@@ -455,6 +484,49 @@ export const ContactDetailPage = () => {
                 </div>
               </div>
             </div>
+
+            {/* Location (Embedded Subdocument) */}
+            {(contact.address?.city || contact.address?.state || contact.address?.country) && (
+              <div className="flex items-center space-x-3.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                <div className="w-9 h-9 rounded-lg bg-rose-100/70 text-rose-600 flex items-center justify-center flex-shrink-0">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                    Location
+                  </div>
+                  <div className="text-xs sm:text-sm font-medium text-slate-800 truncate mt-0.5">
+                    {[contact.address.city, contact.address.state, contact.address.country]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Tags (Array) */}
+            {contact.tags && contact.tags.length > 0 && (
+              <div className="flex items-center space-x-3.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                <div className="w-9 h-9 rounded-lg bg-teal-100/70 text-teal-600 flex items-center justify-center flex-shrink-0">
+                  <Tag className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                    Tags
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {contact.tags.map((t, i) => (
+                      <span
+                        key={i}
+                        className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white border border-slate-200 text-slate-700"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* General Summary Notes */}
@@ -740,6 +812,18 @@ export const ContactDetailPage = () => {
         message={`Delete the reminder "${deletingReminder?.title}"?`}
         onConfirm={handleConfirmDeleteReminder}
         onCancel={() => setDeletingReminder(null)}
+      />
+
+      {/* Avatar Upload Modal (CE-2 Multer) */}
+      <AvatarUploadModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        contact={contact}
+        onAvatarUpdated={() => {
+          fetchContactDetails();
+          setToast({ message: 'Profile photo updated successfully!', type: 'success' });
+          window.dispatchEvent(new CustomEvent('contact-updated'));
+        }}
       />
 
       {/* Notification Toast */}

@@ -29,6 +29,10 @@ export const ContactFormModal = ({
       company: '',
       jobTitle: '',
       category: 'Work',
+      city: '',
+      state: '',
+      country: '',
+      tags: '',
       notes: '',
     },
   });
@@ -45,6 +49,10 @@ export const ContactFormModal = ({
         company: initialData.company || '',
         jobTitle: initialData.jobTitle || '',
         category: initialData.category || 'Work',
+        city: initialData.address?.city || '',
+        state: initialData.address?.state || '',
+        country: initialData.address?.country || '',
+        tags: Array.isArray(initialData.tags) ? initialData.tags.join(', ') : '',
         notes: initialData.notes || '',
       });
     } else {
@@ -56,6 +64,10 @@ export const ContactFormModal = ({
         company: '',
         jobTitle: '',
         category: 'Work',
+        city: '',
+        state: '',
+        country: '',
+        tags: '',
         notes: '',
       });
     }
@@ -93,14 +105,36 @@ export const ContactFormModal = ({
       setIsCheckingDuplicate(false);
     }
 
+    // Build formatted payload including CE-2 embedded address & tags
+    const payload = {
+      ...data,
+      address: {
+        city: data.city?.trim() || '',
+        state: data.state?.trim() || '',
+        country: data.country?.trim() || '',
+      },
+      tags: data.tags
+        ? data.tags.split(',').map((t) => t.trim()).filter(Boolean)
+        : [],
+    };
+
     // Direct submit
-    onSubmitContact(data);
+    onSubmitContact(payload);
   };
 
   const handleForceSave = () => {
     if (!duplicateWarning) return;
+    const rawData = duplicateWarning.pendingData;
     const payload = {
-      ...duplicateWarning.pendingData,
+      ...rawData,
+      address: {
+        city: rawData.city?.trim() || '',
+        state: rawData.state?.trim() || '',
+        country: rawData.country?.trim() || '',
+      },
+      tags: rawData.tags
+        ? rawData.tags.split(',').map((t) => t.trim()).filter(Boolean)
+        : [],
       allowDuplicate: true,
     };
     setDuplicateWarning(null);
@@ -316,19 +350,71 @@ export const ContactFormModal = ({
           </div>
 
           {/* Category Dropdown */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              Category
-            </label>
-            <select
-              {...register('category')}
-              className="w-full px-3.5 py-2 border border-slate-200 bg-slate-50/70 focus:bg-white rounded-xl text-xs sm:text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            >
-              <option value="Work">Work</option>
-              <option value="Personal">Personal</option>
-              <option value="Client">Client</option>
-              <option value="Other">Other</option>
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Category
+              </label>
+              <select
+                {...register('category')}
+                className="w-full px-3.5 py-2 border border-slate-200 bg-slate-50/70 focus:bg-white rounded-xl text-xs sm:text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              >
+                <option value="Work">Work</option>
+                <option value="Personal">Personal</option>
+                <option value="Client">Client</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            {/* Tags (comma separated) */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Tags <span className="text-slate-400 font-normal">(comma-separated)</span>
+              </label>
+              <input
+                type="text"
+                {...register('tags')}
+                placeholder="e.g. Lead, VIP, Partner"
+                className="w-full px-3.5 py-2 border border-slate-200 bg-slate-50/70 focus:bg-white rounded-xl text-xs sm:text-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          {/* Location Fields (Embedded Subdocument) */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                City
+              </label>
+              <input
+                type="text"
+                {...register('city')}
+                placeholder="e.g. Mumbai"
+                className="w-full px-3 py-1.5 border border-slate-200 bg-slate-50/70 focus:bg-white rounded-xl text-xs transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                State
+              </label>
+              <input
+                type="text"
+                {...register('state')}
+                placeholder="e.g. MH"
+                className="w-full px-3 py-1.5 border border-slate-200 bg-slate-50/70 focus:bg-white rounded-xl text-xs transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Country
+              </label>
+              <input
+                type="text"
+                {...register('country')}
+                placeholder="e.g. India"
+                className="w-full px-3 py-1.5 border border-slate-200 bg-slate-50/70 focus:bg-white rounded-xl text-xs transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
           </div>
 
           {/* Summary Notes */}

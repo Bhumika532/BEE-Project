@@ -1,10 +1,15 @@
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import authRoutes from './routes/authRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
@@ -17,8 +22,12 @@ app.use(
   })
 );
 
-// Built-in middleware to parse incoming JSON payloads
+// Built-in middleware to parse incoming JSON payloads and urlencoded data
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Serve static uploaded files (Profile Avatars - CE-2 requirement)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Request logger middleware
 app.use((req, res, next) => {

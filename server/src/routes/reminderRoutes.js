@@ -8,6 +8,7 @@ import {
   deleteReminder,
 } from '../controllers/reminderController.js';
 import { protect } from '../middleware/authMiddleware.js';
+import { validateReminder } from '../middleware/validators.js';
 
 const router = express.Router();
 
@@ -16,7 +17,7 @@ router.use(protect);
 router
   .route('/')
   .get(getReminders)
-  .post(createReminder);
+  .post(validateReminder, createReminder);
 
 router
   .route('/:id')

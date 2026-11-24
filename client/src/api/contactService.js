@@ -157,6 +157,44 @@ export const contactService = {
     return response.data;
   },
 
+  // --- CE-2: PROFILE PICTURE UPLOADS & FILE MANAGEMENT ---
+  // POST /api/contacts/:contactId/avatar
+  uploadAvatar: async (contactId, file, onUploadProgress) => {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const response = await apiClient.post(`/contacts/${contactId}/avatar`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
+    });
+    return response.data;
+  },
+
+  // DELETE /api/contacts/:contactId/avatar
+  removeAvatar: async (contactId) => {
+    const response = await apiClient.delete(`/contacts/${contactId}/avatar`);
+    return response.data;
+  },
+
+  // --- CE-2: CSV IMPORT & EXPORT ---
+  // GET /api/contacts/export/csv
+  exportCsv: async () => {
+    const response = await apiClient.get('/contacts/export/csv', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  // POST /api/contacts/import/csv
+  importCsv: async (file, onUploadProgress) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/contacts/import/csv', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
+    });
+    return response.data;
+  },
+
   // GET /api/health
   checkHealth: async () => {
     const response = await apiClient.get('/health');

@@ -47,7 +47,7 @@ export const Navbar = ({ onOpenAddModal }) => {
             </div>
             <div>
               <span className="font-bold text-base text-slate-900 tracking-tight leading-none block">
-                ContactFlow
+                BEE <span className="text-blue-600 font-extrabold">ContactFlow</span>
               </span>
               <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                 Contact Manager & Mini CRM

@@ -78,7 +78,8 @@ export const getReminderById = async (req, res, next) => {
  */
 export const createReminder = async (req, res, next) => {
   try {
-    const { contact: contactId, title, dueDate, status } = req.body;
+    const contactId = req.body.contact || req.body.contactId;
+    const { title, dueDate, status } = req.body;
 
     if (!contactId) {
       return res.status(400).json({
@@ -142,7 +143,8 @@ export const createReminder = async (req, res, next) => {
  */
 export const updateReminder = async (req, res, next) => {
   try {
-    const { contact: contactId, title, dueDate, status } = req.body;
+    const contactId = req.body.contact || req.body.contactId;
+    const { title, dueDate, status } = req.body;
 
     const reminder = await Reminder.findOne({
       _id: req.params.id,

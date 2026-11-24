@@ -12,12 +12,19 @@ import {
   Lock,
   ArrowRight,
   UserPlus,
+  Download,
+  UploadCloud,
+  LayoutGrid,
+  Table,
 } from 'lucide-react';
 import contactService from '../api/contactService';
 import { useAuth } from '../context/AuthContext';
 import SearchFilter from '../components/SearchFilter';
 import ContactList from '../components/ContactList';
+import TanStackContactTable from '../components/TanStackContactTable';
 import ContactFormModal from '../components/ContactFormModal';
+import AvatarUploadModal from '../components/AvatarUploadModal';
+import CsvImportModal from '../components/CsvImportModal';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
 
@@ -26,6 +33,9 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
   const [contacts, setContacts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // View Mode: 'table' (CE-2 TanStack Table) or 'cards' (Grid view)
+  const [viewMode, setViewMode] = useState('table');
 
   // Filters & Sorting state
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,6 +47,8 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingContact, setEditingContact] = useState(null);
   const [deletingContact, setDeletingContact] = useState(null);
+  const [avatarContact, setAvatarContact] = useState(null);
+  const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -181,6 +193,26 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
     }
   };
 
+  // Handle CSV Export (CE-2 json2csv)
+  const handleExportCsv = async () => {
+    try {
+      const blob = await contactService.exportCsv();
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute(
+        'download',
+        `BEE_Contacts_${new Date().toISOString().split('T')[0]}.csv`
+      );
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setToast({ message: 'Contacts exported to CSV successfully!', type: 'success' });
+    } catch (err) {
+      setToast({ message: 'Failed to export contacts to CSV', type: 'error' });
+    }
+  };
+
   // Edit contact trigger
   const handleOpenEdit = (contact) => {
     setEditingContact(contact);
@@ -274,8 +306,8 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
           id="workspace"
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8 scroll-mt-16 animate-in fade-in duration-300"
         >
-          {/* Section Heading */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200/70 gap-3">
+          {/* Section Heading & Action Toolbar */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between pb-4 border-b border-slate-200/70 gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 Your Contact Workspace
@@ -284,16 +316,72 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
                 Logged in as <span className="font-semibold text-slate-700">{user?.name}</span> ({user?.email})
               </p>
             </div>
-            <button
-              onClick={() => {
-                setEditingContact(null);
-                setIsFormModalOpen(true);
-              }}
-              className="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm shadow-blue-500/20 hover:shadow cursor-pointer self-start sm:self-auto"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>New Contact</span>
-            </button>
+
+            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+              {/* View Switcher (TanStack Table vs Card Grid) */}
+              <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-xl border border-slate-200/80 mr-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    viewMode === 'table'
+                      ? 'bg-white text-blue-700 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                  title="TanStack Data Table View"
+                >
+                  <Table className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Table</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('cards')}
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    viewMode === 'cards'
+                      ? 'bg-white text-blue-700 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                  title="Card Grid View"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Cards</span>
+                </button>
+              </div>
+
+              {/* Import CSV */}
+              <button
+                type="button"
+                onClick={() => setIsCsvModalOpen(true)}
+                className="inline-flex items-center space-x-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition shadow-2xs cursor-pointer"
+                title="Batch import contacts from CSV"
+              >
+                <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
+                <span>Import CSV</span>
+              </button>
+
+              {/* Export CSV */}
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center space-x-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition shadow-2xs cursor-pointer"
+                title="Export contacts to CSV file"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Export CSV</span>
+              </button>
+
+              {/* New Contact */}
+              <button
+                onClick={() => {
+                  setEditingContact(null);
+                  setIsFormModalOpen(true);
+                }}
+                className="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm shadow-blue-500/20 hover:shadow cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>New Contact</span>
+              </button>
+            </div>
           </div>
 
           {/* 4 Dashboard Statistics Cards */}
@@ -378,23 +466,46 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
             totalResults={sortedContacts.length}
           />
 
-          {/* Main Directory Table Section */}
-          <ContactList
-            contacts={sortedContacts}
-            totalDatabaseCount={contacts.length}
-            isLoading={isLoading}
-            error={error}
-            onRetry={fetchContacts}
-            onToggleFavorite={handleToggleFavorite}
-            onEditContact={handleOpenEdit}
-            onDeleteContact={(contact) => setDeletingContact(contact)}
-            onClearFilters={handleClearFilters}
-            onOpenAddModal={() => {
-              setEditingContact(null);
-              setIsFormModalOpen(true);
-            }}
-            hasActiveFilters={hasActiveFilters}
-          />
+          {/* Main Directory Table / Cards Section */}
+          {viewMode === 'table' && !isLoading && !error && contacts.length > 0 ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center space-x-2.5">
+                  <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+                    Contact Records (TanStack Table)
+                  </h2>
+                  <span className="text-[11px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200/80">
+                    {sortedContacts.length} {sortedContacts.length === 1 ? 'contact' : 'contacts'}
+                  </span>
+                </div>
+              </div>
+
+              <TanStackContactTable
+                contacts={sortedContacts}
+                onToggleFavorite={handleToggleFavorite}
+                onEditContact={handleOpenEdit}
+                onDeleteContact={(contact) => setDeletingContact(contact)}
+                onUploadPhoto={(contact) => setAvatarContact(contact)}
+              />
+            </div>
+          ) : (
+            <ContactList
+              contacts={sortedContacts}
+              totalDatabaseCount={contacts.length}
+              isLoading={isLoading}
+              error={error}
+              onRetry={fetchContacts}
+              onToggleFavorite={handleToggleFavorite}
+              onEditContact={handleOpenEdit}
+              onDeleteContact={(contact) => setDeletingContact(contact)}
+              onClearFilters={handleClearFilters}
+              onOpenAddModal={() => {
+                setEditingContact(null);
+                setIsFormModalOpen(true);
+              }}
+              hasActiveFilters={hasActiveFilters}
+            />
+          )}
         </section>
       ) : (
         /* GUEST / UNLOGGED VISITOR WORKSPACE PREVIEW */
@@ -504,6 +615,29 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeletingContact(null)}
         isDeleting={isDeleting}
+      />
+
+      {/* Profile Picture Upload Modal (CE-2 Multer) */}
+      <AvatarUploadModal
+        isOpen={Boolean(avatarContact)}
+        onClose={() => setAvatarContact(null)}
+        contact={avatarContact}
+        onAvatarUpdated={() => {
+          fetchContacts();
+          setToast({ message: 'Profile photo updated successfully!', type: 'success' });
+          window.dispatchEvent(new CustomEvent('contact-updated'));
+        }}
+      />
+
+      {/* CSV Import Modal (CE-2 csv-parse) */}
+      <CsvImportModal
+        isOpen={isCsvModalOpen}
+        onClose={() => setIsCsvModalOpen(false)}
+        onImportComplete={() => {
+          fetchContacts();
+          setToast({ message: 'CSV contacts imported successfully!', type: 'success' });
+          window.dispatchEvent(new CustomEvent('contact-updated'));
+        }}
       />
 
       {/* Notification Toast */}

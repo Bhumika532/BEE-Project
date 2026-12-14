@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import logger from '../utils/logger.js';
 
 /**
  * Authentication Middleware: Protects private routes by validating JWT
@@ -29,7 +30,10 @@ export const protect = async (req, res, next) => {
 
       return next();
     } catch (error) {
-      console.error('[Auth Middleware Error]:', error.message);
+      logger.warn('Authentication token verification failed', {
+        path: req.originalUrl,
+        reason: error.name,
+      });
       return res.status(401).json({
         success: false,
         message: 'Not authorized, token failed or expired.',

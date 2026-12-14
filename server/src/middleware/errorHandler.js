@@ -1,4 +1,5 @@
 import AppError from '../utils/AppError.js';
+import logger from '../utils/logger.js';
 
 /**
  * 404 Route Not Found Middleware
@@ -15,10 +16,14 @@ export const notFoundHandler = (req, res, next) => {
  * Handles Operational AppErrors, Mongoose Errors, Multer Upload Errors, and JWT Errors.
  */
 export const errorHandler = (err, req, res, next) => {
-  // If in development or testing, log error details
-  if (process.env.NODE_ENV !== 'production') {
-    console.error('[Error Details]:', err);
-  }
+  // Log error structurally via Winston (without exposing request secrets)
+  logger.error(err.message || 'Unhandled application error', {
+    method: req.method,
+    path: req.originalUrl,
+    statusCode: err.statusCode || 500,
+    errorName: err.name,
+    ...(process.env.NODE_ENV !== 'production' ? { stack: err.stack } : {}),
+  });
 
   // 1. Mongoose duplicate key error (code 11000)
   if (err.code === 11000) {

@@ -1,5 +1,7 @@
 .env
 .env.*
+!.env.example
+logs/
 node_modules/
 uploads/avatars/*
 !uploads/avatars/.gitkeep

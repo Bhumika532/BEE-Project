@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import contactService from '../api/contactService';
 import { useAuth } from '../context/AuthContext';
+import useDebounce from '../hooks/useDebounce';
 import SearchFilter from '../components/SearchFilter';
 import ContactList from '../components/ContactList';
 import TanStackContactTable from '../components/TanStackContactTable';
@@ -39,6 +40,7 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
 
   // Filters & Sorting state
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 250);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [sortBy, setSortBy] = useState('newest');
@@ -67,7 +69,7 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
       setIsLoading(true);
       setError(null);
       const params = {};
-      if (searchQuery.trim()) params.search = searchQuery.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (categoryFilter !== 'All') params.category = categoryFilter;
       if (onlyFavorites) params.favorite = 'true';
 
@@ -82,14 +84,11 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated, searchQuery, categoryFilter, onlyFavorites]);
+  }, [isAuthenticated, debouncedSearch, categoryFilter, onlyFavorites]);
 
-  // Debounced effect for search and filter changes
+  // Fetch when debounced search or filter changes
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchContacts();
-    }, 250);
-    return () => clearTimeout(timer);
+    fetchContacts();
   }, [fetchContacts]);
 
   // Listen for global contact updates (e.g. contact added via global modal)
@@ -504,6 +503,7 @@ export const ContactListPage = ({ isAddModalTriggered, onCloseAddTrigger }) => {
                 setIsFormModalOpen(true);
               }}
               hasActiveFilters={hasActiveFilters}
+              viewMode={viewMode}
             />
           )}
         </section>

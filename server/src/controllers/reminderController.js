@@ -1,5 +1,6 @@
 import Reminder from '../models/Reminder.js';
 import Contact from '../models/Contact.js';
+import { invalidateDashboardCache } from '../config/redis.js';
 
 /**
  * @desc   Get all reminders for authenticated user
@@ -125,6 +126,7 @@ export const createReminder = async (req, res, next) => {
 
     // Populate contact info for instant display
     await newReminder.populate('contact', 'firstName lastName email phone company category');
+    await invalidateDashboardCache(req.user._id);
 
     res.status(201).json({
       success: true,
@@ -204,6 +206,7 @@ export const updateReminder = async (req, res, next) => {
 
     const updated = await reminder.save();
     await updated.populate('contact', 'firstName lastName email phone company category');
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -242,6 +245,7 @@ export const toggleReminderStatus = async (req, res, next) => {
 
     const updated = await reminder.save();
     await updated.populate('contact', 'firstName lastName email phone company category');
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -271,6 +275,8 @@ export const deleteReminder = async (req, res, next) => {
         message: 'Reminder not found or you do not have permission to delete it.',
       });
     }
+
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,

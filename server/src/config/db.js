@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import dns from 'node:dns';
+import logger from '../utils/logger.js';
 
 // Ensure reliable DNS resolution for MongoDB Atlas SRV/TXT records across ISPs
 try {
@@ -16,9 +17,9 @@ export const connectDB = async () => {
     const conn = await mongoose.connect(process.env.MONGODB_URI, {
       serverSelectionTimeoutMS: 10000,
     });
-    console.log(`[Database] MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
+    logger.info(`MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
   } catch (error) {
-    console.error(`[Database Error] Failed to connect: ${error.message}`);
+    logger.error(`Database connection failed: ${error.message}`);
     process.exit(1);
   }
 };

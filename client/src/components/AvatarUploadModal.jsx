@@ -3,7 +3,7 @@ import { X, Upload, Camera, Trash2, CheckCircle2, AlertCircle } from 'lucide-rea
 import contactService from '../api/contactService';
 
 const API_SERVER = import.meta.env.VITE_API_BASE_URL
-  ? import.meta.env.VITE_API_BASE_URL.replace('/api', '')
+  ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
   : 'http://localhost:5000';
 
 export const AvatarUploadModal = ({ isOpen, onClose, contact, onAvatarUpdated }) => {

@@ -8,6 +8,10 @@ import Note from '../models/Note.js';
 import Reminder from '../models/Reminder.js';
 import { findDuplicateContact } from '../utils/duplicateDetector.js';
 import AppError from '../utils/AppError.js';
+import { invalidateDashboardCache } from '../config/redis.js';
+import { saveAvatarBuffer, deleteAvatarByPath } from '../utils/avatarStorage.js';
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,7 +40,7 @@ export const getContacts = async (req, res, next) => {
 
     // Search keyword in firstName, lastName, email, phone, or company
     if (search && search.trim() !== '') {
-      const searchRegex = new RegExp(search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
       query.$and = [
         {
           $or: [
@@ -191,6 +195,7 @@ export const createContact = async (req, res, next) => {
     req.body.user = req.user._id;
 
     const newContact = await Contact.create(req.body);
+    await invalidateDashboardCache(req.user._id);
 
     res.status(201).json({
       success: true,
@@ -247,6 +252,7 @@ export const updateContact = async (req, res, next) => {
     contact.user = req.user._id;
 
     const updatedContact = await contact.save();
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -281,13 +287,10 @@ export const deleteContact = async (req, res, next) => {
     await Note.deleteMany({ contact: req.params.id, user: req.user._id });
     await Reminder.deleteMany({ contact: req.params.id, user: req.user._id });
 
-    // Clean up uploaded avatar image if exists
-    if (contact.avatar && contact.avatar.startsWith('/uploads/avatars/')) {
-      const avatarPath = path.join(__dirname, '../..', contact.avatar);
-      if (fs.existsSync(avatarPath)) {
-        fs.unlink(avatarPath, () => {});
-      }
-    }
+    // Clean up uploaded avatar image if exists (GridFS + local disk)
+    await deleteAvatarByPath(contact.avatar);
+
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -319,6 +322,7 @@ export const toggleFavorite = async (req, res, next) => {
     }
 
     await contact.toggleFavorite();
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -357,17 +361,17 @@ export const uploadContactAvatar = async (req, res, next) => {
     }
 
     // Remove old avatar file if present
-    if (contact.avatar && contact.avatar.startsWith('/uploads/avatars/')) {
-      const oldAvatarPath = path.join(__dirname, '../..', contact.avatar);
-      if (fs.existsSync(oldAvatarPath)) {
-        fs.unlink(oldAvatarPath, () => {});
-      }
-    }
+    await deleteAvatarByPath(contact.avatar);
 
-    // Store relative web path
-    const avatarWebPath = `/uploads/avatars/${req.file.filename}`;
+    // Store persistently in MongoDB GridFS (or disk fallback in offline tests)
+    const avatarWebPath = await saveAvatarBuffer({
+      buffer: req.file.buffer,
+      mimetype: req.file.mimetype,
+      originalname: req.file.originalname,
+    });
     contact.avatar = avatarWebPath;
     await contact.save();
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -399,15 +403,11 @@ export const removeContactAvatar = async (req, res, next) => {
       });
     }
 
-    if (contact.avatar && contact.avatar.startsWith('/uploads/avatars/')) {
-      const oldAvatarPath = path.join(__dirname, '../..', contact.avatar);
-      if (fs.existsSync(oldAvatarPath)) {
-        fs.unlink(oldAvatarPath, () => {});
-      }
-    }
+    await deleteAvatarByPath(contact.avatar);
 
     contact.avatar = '';
     await contact.save();
+    await invalidateDashboardCache(req.user._id);
 
     res.status(200).json({
       success: true,
@@ -538,6 +538,10 @@ export const importContactsCsv = async (req, res, next) => {
       importedCount++;
     }
 
+    if (importedCount > 0) {
+      await invalidateDashboardCache(req.user._id);
+    }
+
     res.status(200).json({
       success: true,
       message: `Successfully imported ${importedCount} contacts (${skippedCount} duplicates or invalid rows skipped).`,
@@ -573,6 +577,10 @@ export const claimLegacyContacts = async (req, res, next) => {
       { $or: [{ user: null }, { user: { $exists: false } }] },
       { $set: { user: req.user._id } }
     );
+
+    if (result.modifiedCount > 0) {
+      await invalidateDashboardCache(req.user._id);
+    }
 
     res.status(200).json({
       success: true,

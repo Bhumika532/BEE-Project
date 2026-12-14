@@ -9,6 +9,10 @@ const categoryColorMap = {
   Other: 'bg-slate-100 text-slate-700 border-slate-200 ring-1 ring-slate-400/10',
 };
 
+const API_SERVER = import.meta.env.VITE_API_BASE_URL
+  ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
+  : 'http://localhost:5000';
+
 export const ContactCard = ({
   contact,
   onToggleFavorite,
@@ -20,6 +24,11 @@ export const ContactCard = ({
   const lastName = contact?.lastName || '';
   const fullName = `${firstName} ${lastName}`.trim() || 'Unnamed Contact';
   const initials = ((firstName[0] || '') + (lastName[0] || '')).toUpperCase() || 'U';
+  const avatarUrl = contact?.avatar
+    ? contact.avatar.startsWith('http')
+      ? contact.avatar
+      : `${API_SERVER}${contact.avatar}`
+    : null;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md hover:border-slate-300/80 transition-all group flex flex-col justify-between">
@@ -27,9 +36,17 @@ export const ContactCard = ({
         {/* Card Header: Initials Avatar, Name & Category */}
         <div className="flex items-start justify-between gap-3 mb-3.5">
           <div className="flex items-center space-x-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-200/60 shadow-xs flex-shrink-0">
-              {initials}
-            </div>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={fullName}
+                className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-xs flex-shrink-0"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-200/60 shadow-xs flex-shrink-0">
+                {initials}
+              </div>
+            )}
             <div className="min-w-0">
               <Link
                 to={`/contacts/${contact._id}`}

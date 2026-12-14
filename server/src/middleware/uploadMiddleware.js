@@ -1,29 +1,5 @@
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
 import AppError from '../utils/AppError.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Ensure avatars upload directory exists
-const uploadDir = path.join(__dirname, '../../uploads/avatars');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// 1. Disk Storage for Contact Profile Pictures
-const avatarStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `avatar-${uniqueSuffix}${ext}`);
-  },
-});
 
 // Image File Filter
 const imageFileFilter = (req, file, cb) => {
@@ -41,8 +17,9 @@ const imageFileFilter = (req, file, cb) => {
   }
 };
 
+// 1. Memory Storage for Contact Profile Pictures (persisted downstream to MongoDB GridFS)
 export const uploadAvatar = multer({
-  storage: avatarStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit
   fileFilter: imageFileFilter,
 });

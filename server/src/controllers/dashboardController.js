@@ -1,15 +1,31 @@
 import mongoose from 'mongoose';
 import Contact from '../models/Contact.js';
 import Reminder from '../models/Reminder.js';
+import {
+  getCache,
+  setCache,
+  getDashboardCacheKey,
+} from '../config/redis.js';
 
 /**
  * @desc   Get comprehensive real dashboard statistics and metrics for authenticated user
- *         (CE-2 Specification: Real-time MongoDB Aggregation Pipeline with $facet, $group, $sort)
+ *         (Real-time MongoDB Aggregation Pipeline with $facet, $group, $sort + optional Redis cache)
  * @route  GET /api/dashboard/stats
  * @access Private
  */
 export const getDashboardStats = async (req, res, next) => {
   try {
+    const cacheKey = getDashboardCacheKey(req.user._id);
+    const cachedStats = await getCache(cacheKey);
+    if (cachedStats) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json({
+        success: true,
+        cached: true,
+        data: cachedStats,
+      });
+    }
+
     const userId = new mongoose.Types.ObjectId(req.user._id);
     const now = new Date();
 
@@ -89,20 +105,26 @@ export const getDashboardStats = async (req, res, next) => {
       pendingRemindersPromise,
     ]);
 
+    const payload = {
+      summary: {
+        totalContacts,
+        favoriteContacts,
+        upcomingFollowUps,
+        overdueFollowUps,
+      },
+      categoryStats,
+      monthlyActivity,
+      recentContacts,
+      pendingReminders,
+    };
+
+    await setCache(cacheKey, payload, 60);
+    res.set('X-Cache', 'MISS');
+
     res.status(200).json({
       success: true,
-      data: {
-        summary: {
-          totalContacts,
-          favoriteContacts,
-          upcomingFollowUps,
-          overdueFollowUps,
-        },
-        categoryStats,
-        monthlyActivity,
-        recentContacts,
-        pendingReminders,
-      },
+      cached: false,
+      data: payload,
     });
   } catch (error) {
     next(error);

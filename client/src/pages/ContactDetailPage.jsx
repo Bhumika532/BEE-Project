@@ -32,7 +32,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
 
 const API_SERVER = import.meta.env.VITE_API_BASE_URL
-  ? import.meta.env.VITE_API_BASE_URL.replace('/api', '')
+  ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
   : 'http://localhost:5000';
 
 const categoryColorMap = {
